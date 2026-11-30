@@ -39,6 +39,7 @@ geno <- new.env()
 load(here::here("data", "A-Datasets", "Genotyping_matrix_Negro_et_al_2019.Rdata"), envir = geno)
 map <- readRDS(here::here("data", "A-Datasets", "SNPs_DL_windows_Negro_et_al_2019.rds"))
 map <- map[map$SNP.name %in% colnames(geno$mat2), ]
+map <- map[map$Chromosome == 1, ]
 map <- map[order(map$Chromosome, map$Position), ]            # genomic order
 panel <- geno$mat2[, map$SNP.name]
 rm(geno)
