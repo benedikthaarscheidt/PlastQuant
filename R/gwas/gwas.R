@@ -23,6 +23,7 @@ gwas_traits <- function(pheno, snp_matrix, kinship, n_cores = 1, min_maf = 0.05)
     res <- rrBLUP::GWAS(pheno, geno, K = kinship[lines, lines],
                         min.MAF = min_maf, n.PC = 0, n.core = n_cores, P3D = TRUE, plot = FALSE)
   )
+  message("One individual GWAS done.")
   lapply(setNames(names(pheno)[-1], names(pheno)[-1]), function(tr) {
     data.frame(SNP = res$name, LogP = res[[tr]], P_Value = 10^(-res[[tr]]), stringsAsFactors = FALSE)
   })
