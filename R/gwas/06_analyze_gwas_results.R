@@ -60,8 +60,8 @@ for (rnp_i in seq_len(nrow(RN_param_pairs))) {
         sel <- causal_rows$Shape == RN_param_pairs$Shape[rnp_i] & causal_rows$Parameter == RN_param_pairs$Parameter[rnp_i] &
           causal_rows$Score == PPIs[PPI_i] & causal_rows$Mc == numSNPs[nSNP_i] & causal_rows$H2 == H_vals[H_i]
         if (any(sel)) {
-          foundCausalSNPsNum[rnp_i, PPI_i, nSNP_i, H_i] <- causal_rows$Found[sel]
-          trueSNPsNum[rnp_i, PPI_i, nSNP_i, H_i] <- causal_rows$True_SNPs[sel]
+          foundCausalSNPsNum[rnp_i, PPI_i, nSNP_i, H_i] <- sum(causal_rows$Found[sel])
+          trueSNPsNum[rnp_i, PPI_i, nSNP_i, H_i] <- sum(causal_rows$True_SNPs[sel])
         }
         hsel <- hits$Type == RN_param_pairs$Shape[rnp_i] & hits$Score == PPIs[PPI_i] &
           hits$Mc == numSNPs[nSNP_i] & hits$H2 == H_vals[H_i]
