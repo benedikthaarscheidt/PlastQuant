@@ -34,6 +34,7 @@ if (!exists("MAF")) MAF <- 0.05
 if (!exists("SEEDS")) SEEDS <- 1:5
 if (!exists("TRUE_PARAMETERS")) TRUE_PARAMETERS <- TRUE
 if (!exists("N_GWAS_SNPS")) N_GWAS_SNPS <- Inf
+if (!exists("N_CORES")) N_CORES <- 1
 source(here::here("R", "pipeline", "load_pipeline.R"))
 geno <- new.env()
 load(here::here("data", "A-Datasets", "Genotyping_matrix_Negro_et_al_2019.Rdata"), envir = geno)
@@ -56,5 +57,5 @@ for (seed in SEEDS) {
   RESOLUTION_DIR <- sample_resolution(POPULATION_DIR, 6)    # measured at 6 points -> n_6/data/
   compute_population_ppis(RESOLUTION_DIR)                   # PPIs -> n_6/mean_before/ppis/
   run_population_gwas(RESOLUTION_DIR, gwas_snps = panel, min_maf = MAF, true_parameters = TRUE_PARAMETERS,
-                      n_gwas_snps = N_GWAS_SNPS)            # GWAS, power, heatmaps, MAF of the hits -> n_6/mean_before/gwas/, plots/
+                      n_gwas_snps = N_GWAS_SNPS, n_cores = N_CORES)            # GWAS, power, heatmaps, MAF of the hits -> n_6/mean_before/gwas/, plots/
 }
