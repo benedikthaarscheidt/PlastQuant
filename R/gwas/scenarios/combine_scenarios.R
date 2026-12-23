@@ -31,9 +31,18 @@ if (!exists("REPLICATE_HANDLING")) REPLICATE_HANDLING <- "mean_before"
 if (!exists("OUT_DIR")) OUT_DIR <- here::here("output", "combined_scenarios")
 if (!length(SCENARIOS)) stop("no scenario_<h2>_<Mc> folders in ", SCENARIO_ROOT)
 
+geno <- new.env()
+load(here::here("data", "A-Datasets", "Genotyping_matrix_Negro_et_al_2019.Rdata"), envir = geno)
+map <- readRDS(here::here("data", "A-Datasets", "SNPs_DL_windows_Negro_et_al_2019.rds"))
+map <- map[map$SNP.name %in% colnames(geno$mat2), ]
+map <- map[order(map$Chromosome, map$Position), ]            # genomic order
+full_snp_matrix <- geno$mat2[, map$SNP.name]
+rm(geno)
+
+
 message("Combining: ", paste(SCENARIOS, collapse = ", "))
 combined <- combine_scenario_runs(file.path(SCENARIO_ROOT, SCENARIOS), n_points = N_POINTS, p_threshold = P_THRESHOLD,
-                                  replicate_handling = REPLICATE_HANDLING)
+                                  replicate_handling = REPLICATE_HANDLING, full_snp_matrix = full_snp_matrix)
 detections <- detection_counts(combined)
 
 dir.create(OUT_DIR, recursive = TRUE, showWarnings = FALSE)
