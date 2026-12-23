@@ -20,8 +20,6 @@ library(pheatmap)
 library(ggplot2)
 
 if (!exists("COMBINED_DIR")) COMBINED_DIR <- here::here("output", "combined_scenarios")
-if (!exists("FOCUS_PPIS")) FOCUS_PPIS <- c("RN", "RTR", "FW")
-if (!exists("OTHER_PPIS")) OTHER_PPIS <- c("APC", "D_slope", "PSI", "RNN")
 
 ## Group clustered SNPs per patch and flag clusters containing causal SNPs
 
@@ -198,6 +196,12 @@ score_levels <- function(s) {
   u <- unique(as.character(s))
   u[order(score_group(u), tolower(u))]   # group first, then alphabetical ignoring case
 }
+
+
+plots_dir <- file.path(COMBINED_DIR, "plots")
+dir.create(plots_dir, recursive = TRUE, showWarnings = FALSE)
+pdf(file.path(plots_dir, "gwas_scenario_summary.pdf"), width = 16, height = 12)
+
 
 # plot_score_heatmap_causal(single_snp_df, combo_axis = "x")   # combinations on the x-axis
 # ggsave("heatmap_single_snp_causal.png", p, width = 8, height = 11, dpi = 150)
@@ -446,7 +450,25 @@ for(single_par in unique(recall_precision_per_score_and_param$Parameter)) {
 for (single_type in unique(recall_df$Type)) {
   recall_precision_per_score_and_param_x <- recall_per_param(recall_df[recall_df$Type==single_type,])
   plot_precision_recall(recall_precision_per_score = 
-                        recall_precision_per_score_and_param_x[recall_precision_per_score_and_param_x$Parameter=="a", ],
+                        recall_precision_per_score_and_param_x[(recall_precision_per_score_and_param_x$Parameter=="a" &
+                                                                  (!startsWith(recall_precision_per_score_and_param_x$Score,"true")
+                                                                   | recall_precision_per_score_and_param_x$Score == "true_a")
+                                                                & recall_precision_per_score_and_param_x$Score != "ensemble"), ],
                         additional_title = paste(" for parameter a of", single_type, "reaction norms"))
 }
+
+
+d <- recall_precision_per_score_and_param[recall_precision_per_score_and_param$Score=="post" & 
+                                          recall_precision_per_score_and_param$Parameter %in% 
+                                          c("a", "c", "k", "psi", "w"),c("Parameter","true_positives")]
+
+barplot(d[[2]], names.arg = d[[1]], horiz = TRUE, las = 1, col = "#2171b5",
+        xlab = names(d)[2], ylab = names(d)[1])
+
+
+plot_precision_recall(recall_precision_per_score = recall_precision_per_score[startsWith(recall_precision_per_score$Score,"true"),])
+
+dev.off()
+
+
 
