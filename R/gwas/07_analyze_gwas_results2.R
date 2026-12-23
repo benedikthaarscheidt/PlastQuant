@@ -392,12 +392,6 @@ recall_per_param <- function(input_recall_df) {
 recall_precision_per_score_and_param <- recall_per_param(recall_df)
 
 
-recall_precision_per_score_and_param_gau <- recall_per_param(recall_df[recall_df$Type=="gaussian",])
-recall_precision_per_score_and_param_sin <- recall_per_param(recall_df[recall_df$Type=="sinusoidal",])
-recall_precision_per_score_and_param_wav <- recall_per_param(recall_df[recall_df$Type=="wave",])
-
-
-
 ## ---- Paired bar plot with two y-axes ---------------------------------------
 # Recall (left bar) uses the left axis, precision (right bar) the right axis.
 # Precision is drawn scaled by k so that both highest bars have the same height;
@@ -443,27 +437,39 @@ plot_precision_recall <- function(recall_precision_per_score, additional_title =
 plot_precision_recall(recall_precision_per_score = recall_precision_per_score)
 for(single_par in unique(recall_precision_per_score_and_param$Parameter)) {
   plot_precision_recall(recall_precision_per_score = 
-                          recall_precision_per_score_and_param[recall_precision_per_score_and_param$Parameter==single_par, ],
+                          recall_precision_per_score_and_param[recall_precision_per_score_and_param$Parameter==single_par &
+                                                                 (!startsWith(recall_precision_per_score_and_param$Score,"true")
+                                                                  | recall_precision_per_score_and_param$Score == paste0("true_", single_par))
+                                                               & recall_precision_per_score_and_param$Score != "ensemble", ],
                         additional_title = paste(" for parameter",single_par))
 }
 
+d2 <- data.frame()
 for (single_type in unique(recall_df$Type)) {
   recall_precision_per_score_and_param_x <- recall_per_param(recall_df[recall_df$Type==single_type,])
   plot_precision_recall(recall_precision_per_score = 
-                        recall_precision_per_score_and_param_x[(recall_precision_per_score_and_param_x$Parameter=="a" &
+                        recall_precision_per_score_and_param_x[recall_precision_per_score_and_param_x$Parameter=="a" &
                                                                   (!startsWith(recall_precision_per_score_and_param_x$Score,"true")
                                                                    | recall_precision_per_score_and_param_x$Score == "true_a")
-                                                                & recall_precision_per_score_and_param_x$Score != "ensemble"), ],
+                                                                & recall_precision_per_score_and_param_x$Score != "ensemble", ],
                         additional_title = paste(" for parameter a of", single_type, "reaction norms"))
+  d2addon <- recall_precision_per_score_and_param_x
+  d2addon$Type <- single_type
+  d2 <- rbind(d2, d2addon)
 }
 
+d2 <- d2[d2$Score == "post" & d2$Parameter == "a",c("Type","true_positives")]
 
 d <- recall_precision_per_score_and_param[recall_precision_per_score_and_param$Score=="post" & 
-                                          recall_precision_per_score_and_param$Parameter %in% 
-                                          c("a", "c", "k", "psi", "w"),c("Parameter","true_positives")]
+                                            recall_precision_per_score_and_param$Parameter %in% 
+                                            c("a", "c", "k", "psi", "w"),c("Parameter","true_positives")]
 
 barplot(d[[2]], names.arg = d[[1]], horiz = TRUE, las = 1, col = "#2171b5",
         xlab = names(d)[2], ylab = names(d)[1])
+
+
+barplot(d2[[2]], names.arg = d2[[1]], horiz = TRUE, las = 1, col = "#2171b5",
+        xlab = names(d2)[2], ylab = names(d2)[1])
 
 
 plot_precision_recall(recall_precision_per_score = recall_precision_per_score[startsWith(recall_precision_per_score$Score,"true"),])
