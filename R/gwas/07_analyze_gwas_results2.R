@@ -8,15 +8,12 @@
 #   for that shape is a false positive of that shape. Draws count/fraction heatmaps,
 #   precision and recall per PPI, true/false positives, and PPI coverage summaries.
 # REQUIRES:     The tables of R/gwas/scenarios/combine_scenarios.R (run the scenarios first).
-# PRODUCES:     Under COMBINED_DIR: plots/gwas_scenario_summary.pdf,
+# PRODUCES:     TODO Under COMBINED_DIR: plots/gwas_scenario_summary.pdf,
 #               precision_recall_per_ppi.csv, recall_per_shape_parameter.csv.
-# HOW TO RUN:   Rscript --vanilla R/gwas/06_analyze_gwas_results.R   (from the repo root)
+# HOW TO RUN:   Rscript --vanilla R/gwas/07_analyze_gwas_results2.R   (from the repo root)
 # -----------------------------------------------------------------------------
 # PARAMETERS — set these before sourcing (guarded defaults)
 #   COMBINED_DIR  path, default output/combined_scenarios   tables of combine_scenarios.R [COMMON]
-#   PPIs          character, default all PPIs in the tables  which plasticity indices to summarise
-#   FOCUS_PPIS    character, default c("RN", "RTR", "FW")    PPI set for the coverage summary
-#   OTHER_PPIS    character, default c("APC", "D_slope", "PSI", "RNN")  second PPI set
 # =============================================================================
 options(warn = -1)  # silence warnings even if the project .Rprofile was not loaded
 library(pheatmap)
@@ -187,6 +184,21 @@ recall_df <- create_precision_df(key_cols_2)
 recall_df$recall <- recall_df$true_positives / (recall_df$Mc * 10)
 recall_df$Parameter[is.na(recall_df$Parameter)] <- "any"
 
+## ---- Order of the Scores ---------------------------------------------------
+# 1) starting with "true_", 2) "ensemble", 3) "post", 4) "heur"
+# 5) the rest; within each group alphabetically, ignoring case
+score_group <- function(s) {
+  ifelse(startsWith(s, "true_"), 1L,
+         ifelse(s == "ensemble",        2L,
+                ifelse(s == "post",        3L,
+                       ifelse(s == "heur",  4L, 5L))))
+}
+
+score_levels <- function(s) {
+  u <- unique(as.character(s))
+  u[order(score_group(u), tolower(u))]   # group first, then alphabetical ignoring case
+}
+
 # plot_score_heatmap_causal(single_snp_df, combo_axis = "x")   # combinations on the x-axis
 # ggsave("heatmap_single_snp_causal.png", p, width = 8, height = 11, dpi = 150)
 
@@ -207,6 +219,7 @@ library(ggplot2)
 plot_score_heatmap_flex <- function(df, split_causal = FALSE, combo_axis = c("y", "x")) {
   combo_axis <- match.arg(combo_axis)
   stopifnot(all(c("H2", "Mc", "Score") %in% names(df)))
+  df$Score <- factor(df$Score, levels = score_levels(df$Score))
   
   key_cols <- c("H2", "Mc")
   if (split_causal) {
@@ -243,7 +256,7 @@ plot_score_heatmap_flex <- function(df, split_causal = FALSE, combo_axis = c("y"
   counts <- aggregate(list(n = rep(1L, nrow(df))), df[c(key_cols, "Score")], sum)
   grid   <- merge(rows[c(key_cols, "label")],
                   data.frame(Score = sort(unique(df$Score))), by = NULL)
-  counts <- merge(grid, counts, by = c(key_cols, "Score"), all.x = TRUE)
+  counts <- merge(grid, counts, by = c("Score", key_cols ), all.x = TRUE)
   counts$n[is.na(counts$n)] <- 0L
   
   # boundaries after row i (between row i and i + 1)
@@ -333,15 +346,7 @@ rownames(recall_precision_per_score) <- NULL
 
 ## recall_precision_per_score_and_param from recall_df, in two steps.
 
-## ---- Order of the Scores ---------------------------------------------------
-# 1) starting with "true_", 2) "ensemble", 3) "post", 4) "heur"
-# 5) the rest; within each group alphabetically, ignoring case
-score_group <- function(s) {
-  ifelse(startsWith(s, "true_"), 1L,
-         ifelse(s == "ensemble",        2L,
-                ifelse(s == "post",        3L,
-                       ifelse(s == "heur",  4L, 5L))))
-}
+
 
 ## ---- Step 1: like recall_precision_per_score, grouped by Score and Parameter
 ## (the rows with Parameter "any" are included as a group of their own) -------
